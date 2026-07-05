@@ -1,7 +1,7 @@
 ---
-title: "Multi-Table Log Routing in ModelScribe"
+title: "Multi-Table Routing with Named Stores in ModelScribe"
 sidebarTitle: "Multi-Table Routing"
-description: "Route different Eloquent models to separate database tables or connections using named stores and the $auditLogName model property."
+description: "Route Eloquent models to separate audit tables or connections using named stores and the auditLogName property with ModelScribe's database driver."
 ---
 
 High-traffic applications often cannot afford to mix the audit trail for orders, invoices, and user activity in a single table — query performance degrades, indexes bloat, and compliance requirements may demand physical separation. ModelScribe's **named stores** feature lets you route each model's audit entries to its own table, its own database connection, or both, with zero changes to your application code beyond a one-line model property.

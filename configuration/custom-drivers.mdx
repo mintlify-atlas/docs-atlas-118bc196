@@ -77,12 +77,13 @@ class WebhookDriver implements DriverInterface
 ## Registering the driver
 
 Call `DriverManager::extend()` inside the `boot()` method of any service
-provider. The closure receives the driver's config array (and optionally the
-`DriverManager` instance) and must return a `DriverInterface` implementation.
+provider. The closure receives the driver's config array and the `DriverManager`
+instance, and must return a `DriverInterface` implementation.
 
 ```php
 <?php
 
+use HypathBel\ModelScribe\DriverManager;
 use HypathBel\ModelScribe\Facades\ModelScribe;
 use Illuminate\Support\ServiceProvider;
 
@@ -90,7 +91,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        ModelScribe::getDriverManager()->extend('webhook', function (array $config) {
+        ModelScribe::getDriverManager()->extend('webhook', function (array $config, DriverManager $manager) {
             return new WebhookDriver($config);
         });
     }
@@ -102,8 +103,8 @@ can be registered fluently:
 
 ```php
 ModelScribe::getDriverManager()
-    ->extend('webhook', fn (array $config) => new WebhookDriver($config))
-    ->extend('bigquery', fn (array $config) => new BigQueryDriver($config));
+    ->extend('webhook', fn (array $config, DriverManager $manager) => new WebhookDriver($config))
+    ->extend('bigquery', fn (array $config, DriverManager $manager) => new BigQueryDriver($config));
 ```
 
 ## Adding the driver to your config

@@ -1,7 +1,7 @@
 ---
-title: "Grouping Related Audit Events with batch_uuid"
+title: "Grouping Related Audit Log Entries with batch_uuid"
 sidebarTitle: "Batching"
-description: "ModelScribe automatically assigns a batch_uuid to every log entry. Understand how batch UUIDs work and how to correlate related audit events across multiple models."
+description: "ModelScribe assigns a batch_uuid to every log entry. Learn how batch UUIDs work and how to correlate related audit events across multiple models or calls."
 ---
 
 Every `LogEntry` that ModelScribe writes to a driver carries a `batchUuid` — a UUID string that is persisted in the `batch_uuid` column of the log table. By default, each individual Eloquent event (a `created`, `updated`, or `deleted` call) produces its own `LogEntry` with a freshly generated UUID, so under normal automatic logging each entry is its own batch. The real power of `batch_uuid` emerges when you want to tie multiple related entries together so you can retrieve all the changes that happened as part of a single logical operation.
@@ -13,7 +13,16 @@ The `batch_uuid` value is set inside the `LogEntry` constructor. If no UUID is p
 ```php
 // From DTOs/LogEntry.php
 public function __construct(
-    // ...other fields...
+    public readonly ScribeEvent $event,
+    public readonly string $logName,
+    public readonly ?string $description,
+    public readonly ?Model $subject,
+    public readonly ?Model $causer,
+    public readonly array $properties,
+    public readonly array $tags = [],
+    public readonly ?string $url = null,
+    public readonly ?string $ipAddress = null,
+    public readonly ?string $userAgent = null,
     ?string $batchUuid = null,
 ) {
     $this->batchUuid = $batchUuid ?? (string) Str::uuid();

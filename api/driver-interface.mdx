@@ -1,5 +1,5 @@
 ---
-title: "DriverInterface: Contract for ModelScribe Drivers"
+title: "DriverInterface: ModelScribe Driver Contract Reference"
 sidebarTitle: "DriverInterface"
 description: "The DriverInterface contract defines the two methods every ModelScribe driver must implement: log() to persist an entry and prune() to enforce retention."
 ---
@@ -89,7 +89,7 @@ $driver = ModelScribe::getDriverManager()->driver('database');
 $driver->log($entry);
 ```
 
-### extend(string $driver, Closure $callback): DriverManager
+### extend(string $driver, Closure $callback): static
 
 Register a factory closure for a custom driver name. The closure receives the driver's configuration array and the `DriverManager` instance, and must return a `DriverInterface` implementation. Call this in a `ServiceProvider::boot()` method before any logging occurs.
 

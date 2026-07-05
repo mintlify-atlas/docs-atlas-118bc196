@@ -1,7 +1,7 @@
 ---
-title: "The LogEntry DTO: Structure of Every Audit Record"
+title: "The LogEntry DTO: Fields and Structure of Every Audit Record"
 sidebarTitle: "Log Entry"
-description: "Every audit event in ModelScribe is represented as an immutable LogEntry DTO before it reaches a driver. Learn what each field contains and how properties are structured."
+description: "Every ModelScribe audit event is packaged as an immutable LogEntry DTO. Learn what each field contains and how the properties diff is structured."
 ---
 
 Before any driver touches an audit event, `ModelScribeObserver` packages all of the relevant data into a `LogEntry` — a `final` PHP class whose every property is declared `readonly`. This immutability guarantee means that once the observer constructs a `LogEntry`, no driver or downstream code can quietly alter it. Every driver in your pipeline sees exactly the same record that the observer built.
@@ -48,8 +48,8 @@ Before any driver touches an audit event, `ModelScribeObserver` packages all of 
   The `User-Agent` header string of the request, captured via `Request::userAgent()`. Subject to the same conditions as `url` and `ipAddress`.
 </ParamField>
 
-<ParamField body="batchUuid" type="string" required>
-  A UUID string that groups related log entries together. When a `LogEntry` is constructed without an explicit `batchUuid`, one is auto-generated via `Str::uuid()`. Passing the same UUID to multiple `ModelScribe::log()` calls links those entries as a logical batch — useful when a single user action triggers changes across several models.
+<ParamField body="batchUuid" type="string">
+  A UUID string that groups related log entries together. When a `LogEntry` is constructed without an explicit `batchUuid`, one is auto-generated via `Str::uuid()`. Passing the same UUID when constructing multiple `LogEntry` instances manually links those entries as a logical batch — useful when a single user action triggers changes across several models.
 </ParamField>
 
 ## Properties Structure
@@ -129,5 +129,5 @@ $this->manager->driver($driverName)->log($entry->withLogName($logName));
 ```
 
 <Note>
-  `batchUuid` is auto-generated per event when you let the observer handle logging. If you call `ModelScribe::log()` manually and want to group several entries into the same batch — for example, because one user action updates multiple models — pass the same UUID string to each call via the `ModelScribe::log()` method. Because `withLogName()` preserves `batchUuid`, log name re-routing inside the observer never breaks grouping.
+  `batchUuid` is auto-generated per event when you let the observer handle logging. If you construct `LogEntry` instances manually and want to group several entries into the same batch — for example, because one user action updates multiple models — pass the same UUID string to the `batchUuid` argument of each `LogEntry` constructor call. Because `withLogName()` preserves `batchUuid`, log name re-routing inside the observer never breaks grouping.
 </Note>

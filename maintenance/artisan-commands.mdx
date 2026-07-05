@@ -1,7 +1,7 @@
 ---
-title: "ModelScribe Artisan Commands Reference"
+title: "Artisan Commands Reference for ModelScribe Audit Logs"
 sidebarTitle: "Artisan Commands"
-description: "Reference for all ModelScribe Artisan commands: model-scribe:prune to delete expired logs and model-scribe:make-table to generate migrations for named stores."
+description: "Reference for all ModelScribe Artisan commands: model-scribe:prune removes expired logs, model-scribe:make-table scaffolds named store migrations."
 ---
 
 ModelScribe ships two Artisan commands: `model-scribe:prune` for enforcing your retention policy and removing stale audit records, and `model-scribe:make-table` for scaffolding the database migrations needed when you add a new named log store. Both commands are registered automatically by the package's service provider — no additional setup is required.

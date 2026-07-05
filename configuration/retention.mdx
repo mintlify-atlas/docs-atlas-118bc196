@@ -1,7 +1,7 @@
 ---
-title: "Configuring Audit Log Retention Policies"
+title: "ModelScribe Audit Log Retention Policy Configuration"
 sidebarTitle: "Retention"
-description: "Control how long ModelScribe keeps audit log records with three retention strategies: permanent storage, time-based expiry in days, or a rolling window of N records."
+description: "Configure how long ModelScribe retains audit records with three modes: permanent storage, time-based expiry by days, or a fixed rolling window per table."
 ---
 
 Audit logs grow without bound unless you have a deliberate strategy for pruning them. ModelScribe's `database` driver ships with three retention modes that cover the most common operational needs: keep everything forever, discard records older than a configurable number of days, or maintain a fixed-size rolling window of the most recent records per table. Retention is declared in `config/model-scribe.php` and enforced on-demand when you run `model-scribe:prune`.

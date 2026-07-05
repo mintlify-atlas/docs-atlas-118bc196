@@ -1,7 +1,7 @@
 ---
-title: "How ModelScribe Captures and Routes Audit Events"
+title: "How ModelScribe Captures and Routes Audit Log Events"
 sidebarTitle: "How It Works"
-description: "ModelScribe uses Eloquent observers and a driver manager to intercept model lifecycle events, build a LogEntry DTO, and route it to your configured destination."
+description: "ModelScribe uses Eloquent observers and a DriverManager to intercept model events, build a LogEntry DTO, and route it to your configured backend."
 ---
 
 ModelScribe sits between your Eloquent models and your persistence layer. When a model changes, an observer intercepts the lifecycle event, assembles an immutable `LogEntry` value object, and hands it off to the `DriverManager`, which routes it to whatever backend you have configured — a database table, a log file, or both at once via the stack driver. The only thing you need to do is add the `HasAuditLog` trait to a model; everything else is wired up automatically.
@@ -30,7 +30,7 @@ ModelScribe sits between your Eloquent models and your persistence layer. When a
   </Step>
 
   <Step title="Driver persists the entry">
-    The resolved driver's `log(LogEntry $entry)` method is called. The database driver inserts a row (or multiple rows, for multi-table stores). The file driver writes a structured `info`-level log line. The stack driver fans the entry out to all of its listed sub-drivers simultaneously.
+    The resolved driver's `log(LogEntry $entry)` method is called. The database driver inserts a row (or multiple rows, for multi-table stores). The file driver writes a structured `info`-level log line. The stack driver fans the entry out to each of its listed sub-drivers in sequence.
   </Step>
 </Steps>
 

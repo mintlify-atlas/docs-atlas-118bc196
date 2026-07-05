@@ -1,5 +1,5 @@
 ---
-title: "ModelScribe Drivers: Database, File, and Stack"
+title: "ModelScribe Drivers: Database, File, Stack, and Custom"
 sidebarTitle: "Drivers"
 description: "ModelScribe ships three built-in drivers — database, file, and stack — and supports custom drivers via the DriverManager extend() method."
 ---
@@ -61,7 +61,7 @@ A driver is the component responsible for the final step in the audit pipeline: 
     |---|---|
     | `permanent` | Records are never deleted automatically. This is the default. |
     | `days` | Records older than `retention.days` days are deleted when `prune()` is called. |
-    | `rotating` | Only the most recent `retention.keep` records are kept across all tables managed by this driver. |
+    | `rotating` | Only the most recent `retention.keep` records are kept **per table** managed by this driver. |
 
     Pruning is triggered by the `model-scribe:prune` Artisan command or by calling `ModelScribe::prune()` from a scheduled job.
   </Tab>
@@ -95,7 +95,7 @@ A driver is the component responsible for the final step in the audit pipeline: 
   </Tab>
 
   <Tab title="Stack">
-    The stack driver fans a single `LogEntry` out to multiple other named drivers simultaneously. It holds no state of its own — it resolves each listed driver through the `DriverManager` and delegates both `log()` and `prune()` calls to all of them in order.
+    The stack driver fans a single `LogEntry` out to multiple other named drivers in sequence. It holds no state of its own — it resolves each listed driver through the `DriverManager` and delegates both `log()` and `prune()` calls to all of them in order.
 
     ### Configuration
 

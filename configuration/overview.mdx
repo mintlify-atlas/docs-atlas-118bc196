@@ -1,7 +1,7 @@
 ---
-title: "ModelScribe Configuration Reference"
+title: "ModelScribe Config File: Complete Options Reference"
 sidebarTitle: "Overview"
-description: "Complete reference for config/model-scribe.php: default driver, database stores, file channel, stack fan-out, request context capture, and guard-based store routing."
+description: "Complete reference for all config/model-scribe.php keys: default driver, named stores, file channel, stack fan-out, request context, and guard routing."
 ---
 
 After running `php artisan vendor:publish --tag="model-scribe-config"`, the file `config/model-scribe.php` becomes the single source of truth for all ModelScribe behaviour. Every option — from which driver persists your audit records to how long they are kept — is controlled here. The sections below walk through each top-level key and every nested driver block in detail.

@@ -1,7 +1,7 @@
 ---
-title: "Manual Audit Logging with the ModelScribe Facade"
+title: "Logging Audit Events Manually with the ModelScribe Facade"
 sidebarTitle: "Manual Logging"
-description: "Use the ModelScribe facade to record arbitrary audit events outside of Eloquent model lifecycle hooks, such as bulk exports, user logins, or background jobs."
+description: "Use the ModelScribe facade to record arbitrary audit events outside of Eloquent lifecycle hooks, such as bulk exports, user logins, or background jobs."
 ---
 
 Eloquent observers handle the vast majority of audit logging automatically, but some actions worth recording are not tied to a single model's lifecycle — bulk data exports, user authentication events, background job completions, or multi-step workflows that span several models at once. For these cases, ModelScribe exposes a `log()` method on the `ModelScribe` facade (and the underlying class) that lets you record an arbitrary audit entry with full control over every field.
