@@ -1,0 +1,57 @@
+---
+title: "ModelScribe: Driver-Based Audit Logging for Laravel"
+sidebarTitle: "Introduction"
+description: "ModelScribe records every Eloquent model change and routes audit logs to a database, flat files, or custom targets with a clean driver-based architecture."
+---
+
+ModelScribe is a driver-based audit log package for Laravel that records every Eloquent model change and routes those records exactly where you need them. Whether your application demands a queryable database table, plain log files, or a fan-out to multiple targets at the same time, ModelScribe handles the routing through a clean, swappable driver architecture — with no lock-in and no boilerplate beyond a single trait on your model.
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Trait-Based Eloquent Integration" icon="plug">
+    Add `HasAuditLog` to any Eloquent model and every `created`, `updated`, and `deleted` event is captured automatically — no event listeners to register by hand.
+  </Card>
+  <Card title="Multi-Target Drivers" icon="arrow-right-arrow-left">
+    Ship logs to a **database** table, a **file** channel, or a **stack** driver that fans a single entry out to multiple targets simultaneously. Swap drivers at the application or per-model level.
+  </Card>
+  <Card title="Multi-Table Routing" icon="table">
+    Use named stores within the database driver to route different business domains to different tables or even different database connections — keep `order_logs` and `invoice_logs` cleanly separated.
+  </Card>
+  <Card title="Deep Attribute Diffing" icon="code-compare">
+    Every log entry stores the full `old` and `new` attribute snapshot inside a `properties` JSON column, so you always know exactly what changed and what the previous value was.
+  </Card>
+  <Card title="Configurable Retention Policies" icon="calendar">
+    Choose between `permanent` storage, time-based pruning (`days`), or a rotating window that keeps only the latest N records per subject — then run `model-scribe:prune` on a schedule to enforce it.
+  </Card>
+  <Card title="Rich Request Context" icon="globe">
+    ModelScribe automatically captures the request URL, IP address, and User Agent for every log entry created during an HTTP request, giving you complete traceability for every change.
+  </Card>
+  <Card title="Manual Logging via Facade" icon="pen-to-square">
+    Use the `ModelScribe` facade to log arbitrary events that aren't tied to an Eloquent lifecycle — ideal for bulk operations, imports, or any business action you want on the audit trail.
+  </Card>
+  <Card title="Custom Driver Support" icon="screwdriver-wrench">
+    Extend the driver manager with your own implementation via `extend()` to ship logs to Elasticsearch, webhooks, or any other target your infrastructure requires.
+  </Card>
+</CardGroup>
+
+## Laravel & PHP Compatibility
+
+ModelScribe requires **PHP 8.3 or higher** and supports **Laravel 11 and Laravel 12**. The package depends on `illuminate/contracts ^11.0||^12.0`, ensuring compatibility with both framework generations.
+
+| Requirement | Version |
+|---|---|
+| PHP | ^8.3 |
+| Laravel | 11 or 12 |
+
+<Note>
+  ModelScribe is released under the **MIT License**, meaning it is free to use in personal, open-source, and commercial projects. See the `LICENSE.md` file in the repository for the full licence text.
+</Note>
+
+## Next Steps
+
+Ready to add ModelScribe to your application? Follow the installation guide to get the package, its config file, and its migration in place.
+
+<Card title="Install ModelScribe" icon="box" href="/installation">
+  Require the package with Composer, publish the config and migration, and run `php artisan migrate` in under two minutes.
+</Card>

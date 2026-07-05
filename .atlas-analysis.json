@@ -1,0 +1,101 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "ModelScribe",
+  "projectDescription": "A driver-based Eloquent audit log package for Laravel that records model changes to a database, flat files, or multiple targets simultaneously with support for multi-table routing.",
+  "theme": "luma",
+  "primaryColor": "#6366F1",
+  "lightColor": "#EEF2FF",
+  "darkColor": "#3730A3",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/how-it-works",
+              "concepts/drivers",
+              "concepts/log-entry"
+            ]
+          },
+          {
+            "group": "Usage",
+            "pages": [
+              "usage/trait-setup",
+              "usage/manual-logging",
+              "usage/batching",
+              "usage/querying-logs"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/overview",
+              "configuration/multi-table-routing",
+              "configuration/retention",
+              "configuration/custom-drivers"
+            ]
+          },
+          {
+            "group": "Maintenance",
+            "pages": [
+              "maintenance/pruning",
+              "maintenance/artisan-commands"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "PHP API",
+            "pages": [
+              "api/has-audit-log-trait",
+              "api/facade",
+              "api/scribe-log-model",
+              "api/driver-interface",
+              "api/scribe-event-enum"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Trait-based Eloquent integration with zero boilerplate",
+    "Multi-target drivers: database, file, and stack (fan-out)",
+    "Multi-table routing for separating logs by business domain",
+    "Deep attribute diffing: records old vs new values on updates",
+    "Configurable retention policies: permanent, days-based, or rotating",
+    "Rich request context capture: URL, IP address, User Agent",
+    "Manual logging via Facade for non-Eloquent events",
+    "Custom driver support via extend() on DriverManager",
+    "Guard-based store routing for multi-auth applications",
+    "Artisan commands for table generation and log pruning"
+  ],
+  "publicApiSurface": [
+    "HasAuditLog trait",
+    "ModelScribe facade: log(), prune(), getDriverManager()",
+    "ScribeEvent enum: Retrieved, Created, Updated, Deleted, Restored, Custom",
+    "DriverInterface: log(LogEntry), prune()",
+    "ScribeLog model: scopeForSubject(), scopeForCauser(), scopeForEvent(), scopeInLog()",
+    "DriverManager::extend()",
+    "Artisan: model-scribe:prune [--driver=]",
+    "Artisan: model-scribe:make-table {name} [--table=]",
+    "Model property: $auditEvents",
+    "Model property: $auditAttributes",
+    "Model property: $auditDriver",
+    "Model property: $auditLogName",
+    "Model property: $auditTags"
+  ]
+}

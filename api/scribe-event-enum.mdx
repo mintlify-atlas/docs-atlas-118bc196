@@ -1,0 +1,129 @@
+---
+title: "ScribeEvent Enum: Audit Event Types in ModelScribe"
+sidebarTitle: "ScribeEvent"
+description: "Reference for the ScribeEvent backed enum. Lists all six audit event types used by ModelScribe: Retrieved, Created, Updated, Deleted, Restored, and Custom."
+---
+
+`ScribeEvent` is a PHP 8.1+ backed string enum in `HypathBel\ModelScribe\Enums` that represents the type of audit event recorded by ModelScribe. Every log entry — whether written automatically by the observer or manually via the facade — carries one of these six event types. Being a backed enum, each case has a string value that is stored in the `event` column of the audit table and can round-trip cleanly between PHP and the database.
+
+```php
+use HypathBel\ModelScribe\Enums\ScribeEvent;
+```
+
+---
+
+## Enum Definition
+
+```php
+enum ScribeEvent: string
+{
+    case Retrieved = 'retrieved';
+    case Created   = 'created';
+    case Updated   = 'updated';
+    case Deleted   = 'deleted';
+    case Restored  = 'restored';
+    case Custom    = 'custom';
+}
+```
+
+---
+
+## Cases
+
+<ResponseField name="ScribeEvent::Retrieved" type="'retrieved'">
+  Triggered by the Eloquent `retrieved` event, which fires every time an existing model is fetched from the database. This case is **not** included in the default `$auditEvents` array on `HasAuditLog`.
+
+  Use it deliberately and sparingly — see the tip at the bottom of this page.
+</ResponseField>
+
+<ResponseField name="ScribeEvent::Created" type="'created'">
+  Triggered when a new model record is inserted into the database. This is one of the three default events in `$auditEvents`. The `properties.attributes` snapshot contains the full set of attributes written at creation time.
+</ResponseField>
+
+<ResponseField name="ScribeEvent::Updated" type="'updated'">
+  Triggered when an existing model record is saved with changed attributes. This is one of the three default events in `$auditEvents`. The `properties` payload contains both `old` (values before the save) and `attributes` (values after the save), making it straightforward to compute a diff.
+</ResponseField>
+
+<ResponseField name="ScribeEvent::Deleted" type="'deleted'">
+  Triggered when a model record is removed from the database (or soft-deleted when the model uses `SoftDeletes`). This is one of the three default events in `$auditEvents`. The `properties.old` snapshot captures the attribute state immediately before deletion.
+</ResponseField>
+
+<ResponseField name="ScribeEvent::Restored" type="'restored'">
+  Triggered when a soft-deleted model is restored via `$model->restore()`. **Not** included in the default `$auditEvents` array — add `'restored'` to the array explicitly on any model that uses `SoftDeletes` and requires restore tracking.
+
+  ```php
+  protected array $auditEvents = ['created', 'updated', 'deleted', 'restored'];
+  ```
+</ResponseField>
+
+<ResponseField name="ScribeEvent::Custom" type="'custom'">
+  A free-form event type for manual logging via `ModelScribe::log()`. Use this for application-level events that have no Eloquent lifecycle equivalent — logins, exports, batch jobs, permission grants, and so on. `ScribeEvent::Custom` is only ever written by explicit calls to the facade; the observer never emits it automatically.
+</ResponseField>
+
+---
+
+## Quick-Reference Table
+
+| Case | String value | Emitted by observer | Default in `$auditEvents` |
+|---|---|---|---|
+| `Retrieved` | `'retrieved'` | Yes (if enabled) | No |
+| `Created` | `'created'` | Yes | **Yes** |
+| `Updated` | `'updated'` | Yes | **Yes** |
+| `Deleted` | `'deleted'` | Yes | **Yes** |
+| `Restored` | `'restored'` | Yes (if enabled) | No |
+| `Custom` | `'custom'` | No | No |
+
+---
+
+## Usage with the Facade
+
+Both the enum case and its raw string value are accepted by `ModelScribe::log()`.
+
+```php
+use HypathBel\ModelScribe\Facades\ModelScribe;
+use HypathBel\ModelScribe\Enums\ScribeEvent;
+
+// Using the enum case (recommended — type-safe)
+ModelScribe::log(
+    event:       ScribeEvent::Custom,
+    logName:     'system',
+    description: 'Scheduled job ran',
+);
+
+// Using the string value (equivalent)
+ModelScribe::log(
+    event:       'custom',
+    logName:     'system',
+    description: 'Scheduled job ran',
+);
+```
+
+### Filtering query results by event
+
+Because the string value is stored verbatim in the `event` column, you can use both forms when querying `ScribeLog`:
+
+```php
+use HypathBel\ModelScribe\Models\ScribeLog;
+use HypathBel\ModelScribe\Enums\ScribeEvent;
+
+// Using the scope (accepts a string)
+$updates = ScribeLog::forEvent(ScribeEvent::Updated->value)->get();
+
+// Equivalent using a plain string
+$updates = ScribeLog::forEvent('updated')->get();
+```
+
+---
+
+<Note>
+  `ScribeEvent::from(string $value)` is used internally by `ModelScribe::log()` when you pass a raw string as the `$event` argument. If the string does not match any enum case, PHP throws a `\ValueError`. Always use a recognised value — or pass the enum case directly — to avoid this.
+
+  ```php
+  // Throws \ValueError: "typo" is not a valid backing value for enum ScribeEvent
+  ModelScribe::log(event: 'typo', logName: 'system');
+  ```
+</Note>
+
+<Tip>
+  `ScribeEvent::Retrieved` fires on **every single model read** that hits the database. Adding `'retrieved'` to `$auditEvents` on a heavily-queried model can generate enormous log volume in production — hundreds of entries per page request. Only enable it for models where read tracking is a genuine audit requirement, and consider routing those entries to a high-throughput driver (such as a queue-backed webhook) rather than a synchronous database insert.
+</Tip>

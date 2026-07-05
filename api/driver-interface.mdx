@@ -1,0 +1,201 @@
+---
+title: "DriverInterface: Contract for ModelScribe Drivers"
+sidebarTitle: "DriverInterface"
+description: "The DriverInterface contract defines the two methods every ModelScribe driver must implement: log() to persist an entry and prune() to enforce retention."
+---
+
+All ModelScribe drivers — built-in or custom — must implement `HypathBel\ModelScribe\Contracts\DriverInterface`. This two-method contract keeps the core package decoupled from any particular storage or transport layer, and makes custom drivers straightforward to write and test.
+
+```php
+namespace HypathBel\ModelScribe\Contracts;
+
+use HypathBel\ModelScribe\DTOs\LogEntry;
+
+interface DriverInterface
+{
+    public function log(LogEntry $entry): void;
+    public function prune(): int;
+}
+```
+
+---
+
+## Methods
+
+### log(LogEntry $entry): void
+
+Persist or dispatch a single audit log entry to the driver's target destination.
+
+<ParamField path="$entry" type="LogEntry" required>
+  An immutable `LogEntry` DTO (value object) carrying all audit data for this event. The DTO exposes the following `readonly` properties:
+
+  | Property | Type | Description |
+  |---|---|---|
+  | `$event` | `ScribeEvent` | The event type enum case |
+  | `$logName` | `string` | Routing / grouping key |
+  | `$description` | `?string` | Human-readable description |
+  | `$subject` | `?Model` | The audited Eloquent model |
+  | `$causer` | `?Model` | The actor Eloquent model |
+  | `$properties` | `array` | `['old' => [...], 'attributes' => [...]]` |
+  | `$tags` | `array` | String tags |
+  | `$url` | `?string` | Request URL |
+  | `$ipAddress` | `?string` | Client IP address |
+  | `$userAgent` | `?string` | Client User-Agent string |
+  | `$batchUuid` | `string` | Auto-generated UUID grouping related entries |
+
+  The `LogEntry` also exposes a `withLogName(string $logName): self` method that returns a new instance with a different log name — used internally by the `StackDriver` to fan entries out to sub-drivers.
+</ParamField>
+
+<Note>
+  A `LogEntry` is constructed once by `ModelScribe::log()` or the observer and then handed to the driver. Because it is `readonly`, drivers must not attempt to modify it. If a driver needs a modified copy (e.g. a different `logName`), use `$entry->withLogName('other')`.
+</Note>
+
+---
+
+### prune(): int
+
+Delete stale records from the driver's backing store according to its configured retention policy.
+
+Returns the count of records removed as an `int`. Drivers that do not manage persistent state (for example, a webhook or queue driver that dispatches and forgets) should return `0`.
+
+<Note>
+  `prune()` is called by `ModelScribe::prune(?string $driver = null): int`. The `DriverInterface` does not receive the driver name or any configuration at prune-time — each driver should read its own retention configuration (e.g. `config('model-scribe.drivers.database.prune_after_days')`) in its constructor or in the `prune()` implementation itself.
+</Note>
+
+---
+
+## Built-in Drivers
+
+Three driver classes ship with ModelScribe, all in the `HypathBel\ModelScribe\Drivers` namespace:
+
+| Class | Driver key | Description |
+|---|---|---|
+| `DatabaseDriver` | `'database'` | Writes entries to an Eloquent-managed SQL table |
+| `FileDriver` | `'file'` | Appends JSON-encoded entries to a log file |
+| `StackDriver` | `'stack'` | Fan-out wrapper; delegates to multiple sub-drivers |
+
+---
+
+## DriverManager
+
+The `DriverManager` class resolves, caches, and creates driver instances. It is accessed via `ModelScribe::getDriverManager()`.
+
+### driver(?string $name = null): DriverInterface
+
+Resolves a driver by name, returning a cached instance on repeat calls. When `$name` is `null`, the global default from `config('model-scribe.default')` is used.
+
+```php
+$driver = ModelScribe::getDriverManager()->driver('database');
+$driver->log($entry);
+```
+
+### extend(string $driver, Closure $callback): DriverManager
+
+Register a factory closure for a custom driver name. The closure receives the driver's configuration array and the `DriverManager` instance, and must return a `DriverInterface` implementation. Call this in a `ServiceProvider::boot()` method before any logging occurs.
+
+```php
+use HypathBel\ModelScribe\Facades\ModelScribe;
+use HypathBel\ModelScribe\DriverManager;
+use HypathBel\ModelScribe\Contracts\DriverInterface;
+use App\Audit\WebhookDriver;
+
+ModelScribe::getDriverManager()->extend(
+    'webhook',
+    function (array $config, DriverManager $manager): DriverInterface {
+        return new WebhookDriver($config);
+    }
+);
+```
+
+### flush(): void
+
+Clears the internal cache of resolved driver instances. All subsequent calls to `driver()` will re-instantiate from configuration. Primarily useful in test suites where you need a clean driver state between test cases.
+
+```php
+ModelScribe::getDriverManager()->flush();
+```
+
+---
+
+## Writing a Custom Driver
+
+Implement `DriverInterface` and register the class via `extend()`. The full pattern from contract to configuration looks like this:
+
+**1. Create the driver class**
+
+```php
+<?php
+
+namespace App\Audit;
+
+use HypathBel\ModelScribe\Contracts\DriverInterface;
+use HypathBel\ModelScribe\DTOs\LogEntry;
+use Illuminate\Support\Facades\Http;
+
+class WebhookDriver implements DriverInterface
+{
+    public function __construct(protected array $config) {}
+
+    public function log(LogEntry $entry): void
+    {
+        Http::post($this->config['url'], [
+            'event'       => $entry->event->value,
+            'log_name'    => $entry->logName,
+            'description' => $entry->description,
+            'batch_uuid'  => $entry->batchUuid,
+        ]);
+    }
+
+    public function prune(): int
+    {
+        // Webhook driver has no persistent store to prune
+        return 0;
+    }
+}
+```
+
+**2. Register in a ServiceProvider**
+
+```php
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Support\ServiceProvider;
+use HypathBel\ModelScribe\Facades\ModelScribe;
+use HypathBel\ModelScribe\DriverManager;
+use HypathBel\ModelScribe\Contracts\DriverInterface;
+use App\Audit\WebhookDriver;
+
+class AuditServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        ModelScribe::getDriverManager()->extend(
+            'webhook',
+            function (array $config, DriverManager $manager): DriverInterface {
+                return new WebhookDriver($config);
+            }
+        );
+    }
+}
+```
+
+**3. Configure in `config/model-scribe.php`**
+
+```php
+'drivers' => [
+    'webhook' => [
+        'driver' => 'webhook',
+        'url'    => env('AUDIT_WEBHOOK_URL'),
+    ],
+],
+```
+
+<Tip>
+  If your custom driver wraps a third-party service that may be unavailable (network timeouts, API rate limits), handle exceptions internally within `log()` and fail silently or push to a fallback — callers of `ModelScribe::log()` do not expect audit logging to throw.
+</Tip>
+
+<Warning>
+  Drivers are cached after the first resolution. If you call `extend()` after a driver of the same name has already been resolved, the cached instance will remain in use until `flush()` is called.
+</Warning>

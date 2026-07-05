@@ -1,0 +1,176 @@
+---
+title: "ModelScribe Facade API Reference"
+sidebarTitle: "Facade"
+description: "API reference for the ModelScribe facade: the log() method for manual audit entries and prune() for triggering retention cleanup programmatically."
+---
+
+The `ModelScribe` facade provides a static interface to the underlying `HypathBel\ModelScribe\ModelScribe` class, which is bound to the Laravel service container. Use it to log arbitrary events outside of Eloquent observers, to trigger driver-level retention pruning, or to access the `DriverManager` for registering custom drivers.
+
+```php
+// Via the facade (most common)
+use HypathBel\ModelScribe\Facades\ModelScribe;
+
+// Via dependency injection (same underlying instance)
+use HypathBel\ModelScribe\ModelScribe;
+```
+
+---
+
+## Methods
+
+### log()
+
+Manually record an audit entry without an Eloquent model lifecycle event. Useful for application-level events such as logins, exports, scheduled jobs, or anything that falls outside the standard `created` / `updated` / `deleted` lifecycle.
+
+```php
+ModelScribe::log(
+    ScribeEvent|string $event,
+    string             $logName     = 'default',
+    ?string            $description = null,
+    ?Model             $subject     = null,
+    ?Model             $causer      = null,
+    array              $properties  = [],
+    array              $tags        = [],
+    ?string            $driver      = null,
+): void
+```
+
+<ParamField path="$event" type="ScribeEvent|string" required>
+  The event type to record. Accepts a `ScribeEvent` enum instance (e.g. `ScribeEvent::Custom`) or its string value (e.g. `'custom'`). When a string is passed, `ScribeEvent::from()` is used internally — passing an unrecognised string will throw a `ValueError`.
+</ParamField>
+
+<ParamField path="$logName" type="string" default="'default'">
+  The routing key written to the `log_name` column. Use this to group related entries (e.g. `'system'`, `'orders'`) and query them later with `ScribeLog::inLog()`.
+</ParamField>
+
+<ParamField path="$description" type="?string" default="null">
+  A human-readable sentence describing what happened. Stored in the `description` column and intended for display in audit UIs or log viewers.
+</ParamField>
+
+<ParamField path="$subject" type="?Model" default="null">
+  The Eloquent model that was acted upon (the "what"). Stored as a polymorphic morph pair (`subject_type` / `subject_id`) on the log record.
+</ParamField>
+
+<ParamField path="$causer" type="?Model" default="null">
+  The actor who triggered the event (the "who") — typically an `App\Models\User`. When logging through the Eloquent observer, this defaults to `Auth::user()`. For manual `log()` calls, pass the causer explicitly when one exists.
+</ParamField>
+
+<ParamField path="$properties" type="array" default="[]">
+  Arbitrary key-value data stored in the `properties` JSON column. For change-tracking entries, the observer populates `['old' => [...], 'attributes' => [...]]`. For custom entries, you may store any structure here.
+</ParamField>
+
+<ParamField path="$tags" type="array" default="[]">
+  An array of string tags written to the `tags` JSON column. Tags enable free-form filtering of entries across log names and event types.
+</ParamField>
+
+<ParamField path="$driver" type="?string" default="null">
+  Override which driver handles this specific entry. When `null`, the globally-configured default driver (from `config('model-scribe.default')`) is used.
+</ParamField>
+
+---
+
+### prune()
+
+Trigger retention cleanup on a driver, deleting stale records according to its configured retention policy. Returns the number of records removed.
+
+```php
+ModelScribe::prune(?string $driver = null): int
+```
+
+<ParamField path="$driver" type="?string" default="null">
+  The driver to prune. Pass a named driver key (e.g. `'database'`) to target a specific driver, or leave as `null` to prune the global default driver. Drivers that do not manage persistent storage (such as webhook drivers) return `0`.
+</ParamField>
+
+---
+
+### getDriverManager()
+
+Return the underlying `DriverManager` instance. Use this to register custom third-party drivers via `extend()`, or to flush the resolved driver cache during testing.
+
+```php
+ModelScribe::getDriverManager(): DriverManager
+```
+
+---
+
+## Usage Examples
+
+### Logging a manual event
+
+```php
+use HypathBel\ModelScribe\Facades\ModelScribe;
+use HypathBel\ModelScribe\Enums\ScribeEvent;
+
+// Log a custom application event with a subject and causer
+ModelScribe::log(
+    event:       ScribeEvent::Custom,
+    logName:     'system',
+    description: 'User exported invoice report',
+    subject:     $invoice,
+    causer:      $request->user(),
+    properties:  ['format' => 'pdf', 'rows' => 142],
+    tags:        ['export', 'billing'],
+);
+```
+
+### Logging with a string event value
+
+```php
+// String values are equivalent to their enum counterparts
+ModelScribe::log(
+    event:       'custom',
+    logName:     'auth',
+    description: 'Successful login via SSO',
+    causer:      $user,
+    properties:  ['provider' => 'google'],
+);
+```
+
+### Routing to a specific driver
+
+```php
+// Send a one-off entry to the 'file' driver regardless of the global default
+ModelScribe::log(
+    event:   ScribeEvent::Custom,
+    logName: 'debug',
+    driver:  'file',
+);
+```
+
+### Pruning stale records
+
+```php
+// Prune the default driver and report how many records were removed
+$deleted = ModelScribe::prune();
+\Log::info("Pruned {$deleted} stale audit records.");
+
+// Prune a specific named driver
+$deleted = ModelScribe::prune('database');
+```
+
+### Registering a custom driver
+
+```php
+use HypathBel\ModelScribe\Facades\ModelScribe;
+use App\Audit\WebhookDriver;
+
+// Typically done inside a ServiceProvider's boot() method
+ModelScribe::getDriverManager()->extend(
+    'webhook',
+    function (array $config, \HypathBel\ModelScribe\DriverManager $manager): \HypathBel\ModelScribe\Contracts\DriverInterface {
+        return new WebhookDriver($config);
+    }
+);
+```
+
+<Note>
+  The `log()` method constructs an immutable `LogEntry` DTO internally and passes it to the resolved driver. The `$causer` you supply is stored as-is — unlike the observer, `ModelScribe::log()` does **not** automatically fall back to `Auth::user()`. Always pass an explicit causer when one is available.
+</Note>
+
+<Tip>
+  Call `ModelScribe::prune()` from a scheduled Artisan command or the package's built-in `model-scribe:prune` command on a regular cadence to keep your audit table lean. Wire it up in `routes/console.php`:
+
+  ```php
+  Schedule::command('model-scribe:prune')->daily();
+  ```
+</Tip>
